@@ -1,0 +1,37 @@
+{
+  "Water Department": [
+    "There is a water pipe leakage on my street",
+    "No water supply in our area for the last 3 days",
+    "Sewage water is mixing with drinking water supply",
+    "Water tank is leaking and flooding the road",
+    "Dirty contaminated water coming from the tap"
+  ],
+  "Sanitation Department": [
+    "Garbage has not been collected for a week",
+    "Overflowing dustbin near the market causing bad smell",
+    "Street is littered with waste and nobody is cleaning it",
+    "Dead animal lying on the road, needs to be removed",
+    "Public toilet is unhygienic and needs cleaning"
+  ],
+  "Electricity Department": [
+    "Streetlight has been broken for two weeks",
+    "Frequent power cuts in our locality",
+    "Exposed electric wire hanging dangerously near the footpath",
+    "Transformer near my house is making loud sparking noise",
+    "No electricity since yesterday night"
+  ],
+  "Roads and Infrastructure": [
+    "There is a huge pothole on the main road causing accidents",
+    "Road has not been repaired after the rains",
+    "Broken footpath is a hazard for pedestrians",
+    "Construction debris left on the road blocking traffic",
+    "Manhole cover missing on the street, very dangerous"
+  ],
+  "Traffic Police": [
+    "Traffic signal at the main junction is not working",
+    "Illegal parking is blocking the road every day",
+    "No traffic police presence during peak hours causing jams",
+    "Speeding vehicles near the school are dangerous for children",
+    "Signboard is missing at a confusing intersection"
+  ]
+}

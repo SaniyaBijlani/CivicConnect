@@ -1,0 +1,17 @@
+# Python / Virtualenv
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.db
+.env
+
+# Node / Vite
+node_modules/
+dist/
+.env.local
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
