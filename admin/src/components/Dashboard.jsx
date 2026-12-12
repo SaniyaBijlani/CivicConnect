@@ -150,7 +150,56 @@ const generateMockTickets = () => {
 };
 
 export default function Dashboard() {
-  const [tickets, setTickets] = useState(() => generateMockTickets());
+  const [tickets, setTickets] = useState([]);
+
+  // Fetch live ML-classified complaints from grievance-backend
+  React.useEffect(() => {
+    const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+    const mapDept = (dept) => {
+      if (!dept) return 'Roads & Traffic';
+      const d = dept.toLowerCase();
+      if (d.includes('electric')) return 'Electricity & Power';
+      if (d.includes('water')) return 'Water Supply';
+      if (d.includes('sanitation') || d.includes('waste') || d.includes('garbage')) return 'Sanitation & Waste';
+      return 'Roads & Traffic';
+    };
+    const mapStatus = (s) => {
+      if (!s) return 'Awaiting Review';
+      const l = s.toLowerCase();
+      if (l === 'resolved') return 'Resolved';
+      if (l === 'in_progress' || l === 'in progress') return 'In Progress';
+      return 'Awaiting Review';
+    };
+
+    fetch(`${API_BASE}/api/dashboard/admin`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((grouped) => {
+        if (!grouped) return;
+        const liveTickets = [];
+        Object.entries(grouped).forEach(([dept, items]) => {
+          items.forEach((item) => {
+            liveTickets.push({
+              id: item.ticket_id,
+              date: item.created_at ? new Date(item.created_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'Recent',
+              dayVal: 16,
+              status: mapStatus(item.status),
+              category: mapDept(dept),
+              mlDepartment: dept,
+              summary: item.text.length > 70 ? item.text.slice(0, 70) + '...' : item.text,
+              description: item.text,
+              location: item.location,
+              clusterCount: item.duplicate_count || 1,
+              clusterName: item.duplicate_count > 1 ? `Duplicates (${item.duplicate_count})` : undefined,
+              isLive: true,
+            });
+          });
+        });
+        setTickets(liveTickets);
+      })
+      .catch(() => {
+        // Keep mock tickets if backend is offline
+      });
+  }, []);
   const [activeCategory, setActiveCategory] = useState('Overview'); // 'Overview' or specific Category ID
   const [statusFilter, setStatusFilter] = useState(null); // 'Awaiting Review', 'In Progress', 'Resolved' or null
   const [currentPage, setCurrentPage] = useState(1);
@@ -214,12 +263,26 @@ export default function Dashboard() {
   };
 
   // Handle status changing in the interactive dropdown
-  const handleStatusChange = (ticketId, newStatus) => {
-    setTickets(prevTickets => 
-      prevTickets.map(ticket => 
+  const handleStatusChange = async (ticketId, newStatus) => {
+    setTickets(prevTickets =>
+      prevTickets.map(ticket =>
         ticket.id === ticketId ? { ...ticket, status: newStatus } : ticket
       )
     );
+    if (selectedTicket && selectedTicket.id === ticketId) {
+      setSelectedTicket(prev => ({ ...prev, status: newStatus }));
+    }
+
+    const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+    try {
+      await fetch(`${API_BASE}/api/complaints/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticket_id: ticketId, new_status: newStatus }),
+      });
+    } catch {
+      // Keep optimistic UI update if backend is unreachable
+    }
   };
 
   // Helper to determine status dropdown classes for dynamic background colors

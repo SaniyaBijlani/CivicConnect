@@ -87,6 +87,8 @@ const saveLocalStorageComplaints = (complaints) => {
   localStorage.setItem("nagrik_setu_complaints", JSON.stringify(complaints));
 };
 
+const API_BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+
 export const mockApi = {
   // Fetch all complaints
   getComplaints: () => {
@@ -97,44 +99,67 @@ export const mockApi = {
     });
   },
 
-  // Add a new complaint
-  addComplaint: (complaintData) => {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        const complaints = getLocalStorageComplaints();
-        const dateStr = new Date().toISOString().split("T")[0];
-        
-        // Format Ticket ID
-        const dateObj = new Date();
-        const year = dateObj.getFullYear();
-        const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-        const day = String(dateObj.getDate()).padStart(2, '0');
-        const randId = Math.floor(100000 + Math.random() * 900000);
-        const ticketId = `NS-${year}-${month}${day}-${randId.toString().substring(0, 4)}`;
+  // Add a new complaint (calls backend MiniLM + fuzzy classifier)
+  addComplaint: async (complaintData) => {
+    const complaints = getLocalStorageComplaints();
+    const dateStr = new Date().toISOString().split("T")[0];
+    const text = complaintData.description || complaintData.title || "";
+    const location = complaintData.location || "Unknown";
 
-        const newComplaint = {
-          id: ticketId,
-          title: complaintData.title || complaintData.description.substring(0, 40) + "...",
-          description: complaintData.description,
-          department: complaintData.department || "General Administration",
-          location: complaintData.location,
-          date: dateStr,
+    let ticketId;
+    let department = complaintData.department || "General Administration";
+    let status = "Submitted";
+
+    try {
+      const res = await fetch(`${API_BASE}/api/complaints`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text,
+          location,
+          citizen_name: complaintData.citizenName || null,
+          citizen_contact: complaintData.citizenContact || null,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        ticketId = data.ticket_id;
+        department = data.department || department;
+      }
+    } catch {
+      // Fallback to local ID if backend is unreachable
+    }
+
+    if (!ticketId) {
+      const dateObj = new Date();
+      const year = dateObj.getFullYear();
+      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const day = String(dateObj.getDate()).padStart(2, '0');
+      const randId = Math.floor(100000 + Math.random() * 900000);
+      ticketId = `NS-${year}-${month}${day}-${randId.toString().substring(0, 4)}`;
+    }
+
+    const newComplaint = {
+      id: ticketId,
+      title: complaintData.title || text.substring(0, 40) + "...",
+      description: text,
+      department,
+      location,
+      date: dateStr,
+      status,
+      history: [
+        {
           status: "Submitted",
-          history: [
-            {
-              status: "Submitted",
-              date: new Date().toLocaleString(),
-              comment: "Grievance successfully submitted and auto-routed by Nagrik Setu classifier."
-            }
-          ],
-          photoUrl: complaintData.photoUrl || ""
-        };
+          date: new Date().toLocaleString(),
+          comment: "Grievance successfully submitted and routed to the concerned department."
+        }
+      ],
+      photoUrl: complaintData.photoUrl || ""
+    };
 
-        complaints.unshift(newComplaint); // Add at the beginning
-        saveLocalStorageComplaints(complaints);
-        resolve(newComplaint);
-      }, 400);
-    });
+    complaints.unshift(newComplaint);
+    saveLocalStorageComplaints(complaints);
+    return newComplaint;
   },
 
   // Calculate statistics

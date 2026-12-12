@@ -20,7 +20,7 @@ export default function Navbar() {
         {/* Brand Logo */}
         <Link to="/" className="navbar-brand">
           <Landmark className="ai-sparkle-icon" size={26} />
-          Nagrik<span>Setu</span>
+          Civic<span>Connect</span>
         </Link>
 
         {/* Hamburger Menu (Mobile) */}
